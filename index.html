@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#dce7f8">
+  <meta name="description" content="Alan 与 ITesla 的 2026 用车年度回顾。把日子，开成风景。真实记录里的行程、四季、远行与补能。">
+  <meta property="og:title" content="把日子，开成风景。｜Alan 的 2026 用车回顾">
+  <meta property="og:description" content="890 次出发，9,901 公里。把这一年，慢慢翻回来。">
+  <meta property="og:image" content="https://alanwhy.github.io/tesla-yearbook/cover.svg">
+  <title>把日子，开成风景。｜Alan 的 2026 用车回顾</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#distance">跳到年度数据</a>
+  <header class="site-head">
+    <a class="home-link" href="../" aria-label="返回 Alan 主页"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 27C29 17 3 15 20 5M19 5l2-1 1 3"/></svg><span>Alan 的行车记忆</span></a>
+    <span class="head-year">2026</span>
+    <button class="text-button" data-open="notes">关于这份回顾 <span aria-hidden="true">＋</span></button>
+  </header>
+
+  <main id="report" aria-busy="true">
+    <section class="chapter cover" id="cover" data-chapter="序章">
+      <div class="cover-copy">
+        <p class="intro"><span class="tiny-dot"></span> ITesla · Model 3 · 后轮驱动</p>
+        <h1>把日子，<br>开成风景。</h1>
+        <p class="cover-desc">有些路，通向远方。<br>更多的路，通向每一天的生活。<br>和你的黑色小车，再走一遍这一年。</p>
+        <a class="primary" href="#distance">翻开我的 2026 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a>
+        <p class="period" id="period">2026.01.01 — 2026.12.29 · 已记录片段</p>
+      </div>
+      <div class="cover-art" aria-hidden="true">
+        <span class="giant-year">2026</span>
+        <img src="road.svg" alt="" class="road-art" fetchpriority="high">
+        <span class="art-caption">每一次出发，都算数。</span>
+      </div>
+      <div class="cover-bottom"><span>一份属于 Alan 与 ITesla 的年度回顾</span><span>向下，遇见这一年 <span aria-hidden="true">↓</span></span></div>
+    </section>
+
+    <section class="chapter distance-section" id="distance" data-chapter="里程">
+      <div class="section-inner">
+        <p class="chapter-label">一路相伴</p>
+        <div class="distance-heading"><h2>把普通的日子，<br>一公里一公里地收藏。</h2><p>不是每次出门都有目的地的故事。<br>但每次出发，都留下了属于你的刻度。</p></div>
+        <div class="odometer"><span id="distance-value">—</span><span class="unit">公里<br><small>这一年，已记录的路</small></span></div>
+        <div class="road-rule" aria-hidden="true"><span></span><svg viewBox="0 0 110 45"><path d="M8 29l9-2 17-17h35l22 17 11 4v8H8z"/><path d="M36 13h29l16 13H23z" class="window"/><circle cx="28" cy="37" r="8"/><circle cx="83" cy="37" r="8"/></svg></div>
+        <div class="distance-stats"><div><strong id="trip-value">—</strong><span>次出发</span></div><div><strong id="day-value">—</strong><span>个日子在路上</span></div><div><strong id="hour-value">—</strong><span>小时的驾驶时光</span></div></div>
+        <p class="fine-print">按已记录行程累加；存在采集缺口，这些数字是留存的片段。<button class="inline-button" data-open="notes">查看统计口径</button></p>
+      </div>
+    </section>
+
+    <section class="chapter rhythm-section" id="rhythm" data-chapter="日常">
+      <div class="section-inner">
+        <div class="section-title"><div><p class="chapter-label">日常的形状</p><h2>四季变换，<br>生活自有节奏。</h2></div><p id="rhythm-copy">有奔向远方的月份，<br>也有在熟悉的路上往返的日常。</p></div>
+        <div class="month-layout">
+          <div class="month-story" aria-live="polite"><span id="selected-month" class="selected-month">02<span>月</span></span><strong id="selected-km">—</strong><span id="selected-unit">公里，留在这个月</span><p id="month-caption"></p></div>
+          <div class="month-panel"><div class="chart-head"><h3>十二个月，十二种步调</h3><div class="segmented" role="group" aria-label="月份统计方式"><button aria-pressed="true" data-metric="km">里程</button><button aria-pressed="false" data-metric="trips">次数</button></div></div><div id="month-chart" class="month-chart" aria-label="各月记录，选择月份查看详情"></div><div class="chart-note"><span><i class="solid-key"></i>有记录</span><span><i class="hatch-key"></i>无记录</span><span>点击月份展开回忆</span></div></div>
+        </div>
+        <div class="daily-layout"><div><h3>你的出发时刻</h3><p id="hour-copy"></p><p class="quiet" id="short-copy"></p></div><div><div id="hour-chart" class="hour-chart" role="img" aria-label="24 小时出发次数分布"></div><div class="hour-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div></div>
+      </div>
+    </section>
+
+    <section class="chapter journey-section" id="journey" data-chapter="远行">
+      <div class="journey-scenery" aria-hidden="true"><svg viewBox="0 0 1440 1000" preserveAspectRatio="xMidYMid slice"><circle cx="1120" cy="240" r="100" fill="#f2c5b0"/><path d="M0 650L210 380 420 570 690 315 930 570 1110 410 1440 680V1000H0Z" fill="#486b92"/><path d="M0 720L310 590 590 700 830 480 1110 650 1440 580V1000H0Z" fill="#294e73"/><path d="M0 850Q500 550 850 780T1440 730V1000H0Z" fill="#1c3b5c"/><path d="M1440 1000C1050 900 620 1010 710 820S1100 750 1050 680" fill="none" stroke="#8ba5bb" stroke-width="68"/><path d="M1440 1000C1050 900 620 1010 710 820S1100 750 1050 680" fill="none" stroke="#d6dee4" stroke-width="2" stroke-dasharray="20 24"/></svg></div>
+      <div class="section-inner journey-content"><p class="chapter-label">奔向远方</p><h2>总有一天，<br>想把路开得远一点。</h2><div class="highlight-tabs" role="group" aria-label="切换旅途高光"><button data-highlight="longestTrip" aria-pressed="true">最远的一程</button><button data-highlight="busiestDay" aria-pressed="false">最远的一天</button></div><div class="highlight-number"><strong id="highlight-km">—</strong><span>公里</span></div><p class="highlight-caption" id="highlight-caption" aria-live="polite"></p><div class="region-trail" id="region-trail"></div><p class="journey-note" id="region-note"></p></div>
+    </section>
+
+    <section class="chapter energy-section" id="energy" data-chapter="补能">
+      <div class="section-inner energy-layout"><div><p class="chapter-label">停下来，再出发</p><h2>你补充电量，<br>也为生活续航。</h2><p class="section-desc">每一次安静的等待，<br>都是下一程的准备。</p><div class="energy-main"><strong id="energy-value">—</strong><span>度电<br><small>记录的累计充入电量</small></span></div><div class="energy-small"><p><strong id="charge-value">—</strong>次充电</p><p><strong id="fast-value">—</strong>次快充记录</p></div></div><div class="battery-story"><div class="battery-illustration" aria-hidden="true"><div class="battery-cap"></div><div class="battery-shell"><div class="battery-fill"></div><svg viewBox="0 0 80 120"><path d="M46 8 13 68h27l-7 44 34-62H41Z"/></svg></div><div class="battery-shadow"></div></div><p class="battery-caption"><strong id="battery-start">—</strong><span aria-hidden="true"> ↝ </span><strong id="battery-end">—</strong><span>平均充电起止电量</span></p><p class="quiet">费用没有记录，<br>这一页只数电量，不猜账单。</p></div></div>
+    </section>
+
+    <section class="chapter memory-section" id="memory" data-chapter="陪伴">
+      <div class="section-inner"><div class="section-title"><div><p class="chapter-label">被记住的陪伴</p><h2>这一年，<br>小车也在慢慢成长。</h2></div><p id="memory-copy"></p></div><div class="update-timeline" id="update-timeline"></div><div class="calendar-wrap"><div><h3>一张有留白的行车日历</h3><p>每个亮起的格子，都是有行程记录的一天。<br>留白也许是休息，也许是未被采集的旅途。</p><div class="calendar-legend"><span>无行程记录</span><i></i><i></i><i></i><i></i><span>更远的路</span></div></div><div id="calendar" class="calendar" aria-label="全年每日行程里程"></div></div><p class="coverage-note" id="coverage-note"></p></div>
+    </section>
+
+    <section class="chapter closing-section" id="closing" data-chapter="纪念">
+      <div class="closing-horizon" aria-hidden="true"></div><div class="section-inner closing-inner"><p class="chapter-label">写给这一年的你</p><h2>去过的地方，<br>都成为了生活的一部分。</h2><p class="closing-copy" id="closing-copy"></p><div class="year-signature"><span>2026</span><svg viewBox="0 0 240 40" aria-hidden="true"><path d="M4 32C40 25 27 3 47 9s-3 23 18 20 13-27 33-21 6 28 35 12 31-9 33 6 42 3 68-7"/></svg><p>日常收藏家 · Alan & ITesla</p></div><div class="closing-actions"><button class="primary" id="poster-button">生成我的年度海报 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button><button class="secondary" id="share-button">分享这份回忆</button></div><p class="quiet closing-note">把这一年留在这里，下一年继续出发。</p><footer><a href="../">回到 Alan 的主页</a><button class="inline-button" data-open="notes">数据与设计说明</button><a href="https://github.com/alanwhy/tesla-yearbook" target="_blank" rel="noopener">在 GitHub 查看项目</a></footer></div>
+    </section>
+  </main>
+
+  <nav class="chapter-nav" aria-label="章节导航"><a href="#cover" aria-label="序章">序</a><a href="#distance" aria-label="年度里程">路</a><a href="#rhythm" aria-label="出行节奏">日</a><a href="#journey" aria-label="旅途高光">远</a><a href="#energy" aria-label="充电补能">电</a><a href="#memory" aria-label="车辆陪伴">伴</a><a href="#closing" aria-label="年度纪念">终</a></nav>
+  <div id="toast" role="status" class="toast" hidden></div>
+  <dialog id="notes" aria-labelledby="notes-title"><div class="dialog-top"><h2 id="notes-title">关于这份回顾</h2><button data-close aria-label="关闭数据说明">×</button></div><div class="dialog-body"><p>这是 Alan 与 ITesla 的私人用车记忆公开版，所有数字来自 TeslaMate 的已有记录。</p><h3>时间与覆盖</h3><p id="notes-coverage"></p><p>行程、充电按开始时间归入统计期，全部时间为北京时间。跨日行程归在出发日。无记录不能解读为没有用车，也不能据此计算全年真实平均值或完整同比。</p><h3>这些数字怎么算</h3><ul><li>里程：累加行程表的 distance，不用里程表差值补齐缺口。</li><li>驾驶时长：累加行程 duration_min；出发天数按行程开始日期去重。</li><li>月份与日历：来自已记录行程；采样覆盖天数按车辆采样日期去重，两者含义不同。</li><li>足迹：仅由已解析行程端点归纳至省级，同一行程可涉及两地；不代表所有经过地区。未解析地址不会推测补齐。</li><li>补能：累计充入电池的 charge_energy_added；快充按充电明细的快充标记统计。充入电量不等于行驶消耗，不能直接据此计算驾驶电耗。</li><li>平均起止电量：按各次充电的起止电量分别取算术平均。快充以记录标记为准。</li><li>更新：记录的车辆软件更新事件；不表示每次都完成安装。</li></ul><h3>公开内容</h3><p>这里公开了统计汇总、日级行程汇总与省级足迹。不包含精确坐标、家庭地址、VIN、账户令牌或服务器凭据。网页为静态快照，不连接车辆或数据库。</p><h3>呈现参考</h3><p>分章记忆参考 <a href="https://www.digitaling.com/projects/378062.html" target="_blank" rel="noopener">网易云年度报告</a>，四季表达参考 <a href="https://www.ithome.com/1/047/942.htm" target="_blank" rel="noopener">2026 网易云报告</a>，出行高光参考 <a href="https://finance.sina.com.cn/tech/roll/2025-12-26/doc-inhecmrn1011550.shtml" target="_blank" rel="noopener">高德出行报告</a>。主题化视觉与个性化结尾也参考 QQ 音乐和 B站年度总结的公开案例。视觉与文案独立创作。</p><p class="quiet">个人作品，与 Tesla 官方无关联。</p></div></dialog>
+  <dialog id="poster-dialog" class="poster-dialog" aria-labelledby="poster-title"><div class="dialog-top"><h2 id="poster-title">把这一年存下来</h2><button data-close aria-label="关闭海报">×</button></div><div class="dialog-body"><img id="poster-preview" alt="Alan 的 2026 用车年度纪念海报"><a id="poster-download" class="primary" download="Alan-ITesla-2026.png">保存年度海报</a><p class="quiet">手机也可长按海报保存。</p></div></dialog>
+  <div id="load-error" class="load-error" hidden role="alert"><h2>回忆还没有加载完成</h2><p>请检查网络，再刷新一次。</p><button class="primary" onclick="location.reload()">重新加载</button></div>
+  <noscript><p class="noscript">请开启 JavaScript，查看真实记录生成的年度回顾。</p></noscript>
+</body>
+</html>
