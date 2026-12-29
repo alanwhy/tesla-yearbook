@@ -2,9 +2,9 @@
 
 [打开 2026 用车回顾](https://alanwhy.github.io/tesla-yearbook/) · [Alan 的主页](https://alanwhy.github.io/)
 
-Alan 与 ITesla（黑色 Model 3 后轮驱动）的年度用车纪念册。第二版以 **Three.js 三维车辆光影**和 **Leaflet 交互足迹地图**为主视觉，使用统一蓝调夜航配色。保留七章滚动故事、月份切换、出发时刻、旅途高光、补能、软件更新、行车日历与本地 PNG 海报。
+Alan 与 ITesla（黑色 Model 3 后轮驱动）的年度用车纪念册。第三版使用 **Ameer Studio 的真实 Tesla 2018 Model 3 车型网格**，以 Three.js 的 HDR 光影和 Leaflet 足迹地图呈现这一年。保留七章滚动故事、月份切换、出发时刻、旅途高光、补能、软件更新、行车日历与本地 PNG 海报。
 
-- 三维开场：程序化风格化轿车、物理材质、环境反射、山体、道路、光线与雾；提供追光、侧面、俯瞰机位和暮色/晨光切换。场景属于艺术化示意，不是车辆外观的精确复刻。
+- 三维开场：从真实车型 GLB 加载车身、玻璃、灯组、轮毂与内饰；黑色清漆材质、HDR 天空与环境反射、地面阴影、柏油颗粒、护栏和雾化远山。提供前侧、侧面、后侧、俯瞰四个机位与暮色/晨光切换。模型是作者的车型作品，并非 Tesla 官方 CAD；公路为艺术化场景。
 - 地图：真实行政区边界，北京、河北、山东的已知省级足迹；支持缩放、拖动、地区聚焦、视野重置、最长单程关系示意与手动播放。省级代表点取公开边界包围盒中心；连线**不是 GPS 行驶路线**，不能据此度量行程距离。
 - 海报：直接截取当前三维机位与统计，生成 1080 × 1660 PNG；不支持 WebGL 时使用静态场景。
 - 性能：限制像素比，交互期间限制到约 30 帧，稳定后停止重绘，滚出首屏或页面进入后台时暂停；减少动态效果设置下机位直接切换。WebGL 不可用时静态回退，统计和地图可独立使用。
@@ -43,10 +43,26 @@ Alan 与 ITesla（黑色 Model 3 后轮驱动）的年度用车纪念册。第�
 - Three.js **0.188.0 / r188**，本地 `vendor/three/`；MIT 授权见对应 `LICENSE`。
 - Leaflet **1.9.4**，本地 `vendor/leaflet/`；BSD-2-Clause 授权见对应 `LICENSE`。
 - `geo/provinces.geojson`：由 [geoBoundaries CHN ADM1 元数据](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) 指向的简化行政区数据整理，仅规范化展示属性，保留地理几何。源为 geoBoundaries / Wikimedia Commons，元数据授权 **Public Domain**，代表年份 2019。下载源为 [geoBoundaries 公共发布目录](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/CHN/ADM1)。可视范围限制为足迹附近的区域视图；地图始终显示 Leaflet 与 geoBoundaries 署名。
-- `scene.js`：原创参数化车辆与场景。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染，不使用外部车型素材。
+- Model 3：**[Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f)**，作者 **[Ameer Studio](https://sketchfab.com/uchiha.321abc)**，**CC BY 4.0**。原始 GLB 自带对应署名与授权；本地资源及改动见 `models/model-3/CREDITS.md`、`manifest.json`。原模型 684,315 三角面，经简化后为 288,969 面，合并相同材质并量化压缩，资源约 3.7 MB。黑色车漆、玻璃和灯光在运行时适配，保留原车型网格。
+- HDR：**[Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky)**，Greg Zaal / Jarod Guest，Poly Haven **CC0**，本地 1K HDR 用于背景及 PMREM 环境照明。署名与来源见 `environment/CREDITS.md`。
+- `scene.js`：车型加载与材质适配、自制道路和地形、四个机位与晨暮照明。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染。静态回退仍显示真实 Model 3 场景。
 - `map-view.js`：行政区加载与交互、区域汇总、示意连线动画。地图按需加载，失败不阻塞其余统计。
 
 更新 Three.js 时将 npm 对应版本 `build/three.module.js`、`build/three.core.js` 与 `LICENSE` 一起复制到 vendor；Leaflet 同样保留 ESM 文件、CSS、images 与 LICENSE。不要只替换单个 Three.js 模块文件。
+
+GLTFLoader、HDRLoader、Meshopt 解码器及其工具依赖也保留在本地 `vendor/three/addons/`，版本与 Three.js 对齐。模型压缩使用 Meshoptimizer 1.3.0；源码与运行时均不引入音频。
+
+## 重建车型资源
+
+取得上述授权来源的原始 GLB 后，在仓库根目录运行：
+
+```sh
+blender --background --python tools/prepare-model.py -- /path/to/original.glb /tmp/model3-prepared.glb
+npm install --prefix tools
+node tools/compress-model.mjs /path/to/original.glb /tmp/model3-prepared.glb models/model-3/model.glb
+```
+
+脚本按本次选用资产的原始轴向规范化至 4.69 m 展示长度，保留与该文件对应的作者和授权。更新后同步生成静态回退、分享封面和主页缩略图；勿把本脚本的轴向假设直接套用于其他车型。
 
 ## 本地运行
 
@@ -78,4 +94,4 @@ SQL 不查询精确地址或 GPS 坐标。导出后检查月份汇总、总里�
 - [高德 2025 年度出行报告](https://finance.sina.com.cn/tech/roll/2025-12-26/doc-inhecmrn1011550.shtml)：最长旅程、出发时刻和出行高光。
 - [2025 年各 App 年度报告公开案例](https://www.4anet.com/p/01ke3cc2gmaag4ph26j0tsdntf)：QQ 音乐的统一主题视觉与 B站个性化纪念机制。
 
-采用独立创作的三维公路场景、风格化车辆、章节文案与 Canvas 纪念海报。未复制 App 素材、音乐或品牌专属界面。个人作品，与 Tesla 官方无关联。
+公路场景、章节文案与 Canvas 纪念海报独立创作；第三方车型和 HDR 按上述授权使用并署名。未复制 App 素材、音乐或品牌专属界面。个人作品，与 Tesla 官方无关联。

@@ -184,7 +184,7 @@ async function makePoster() {
       if (!ctx) throw new Error('Canvas unavailable');
       ctx.fillStyle = '#0b1321'; ctx.fillRect(0, 0, 1080, 1660);
       const image = new Image();
-      image.src = window.yearbookScene && $('#drive-scene').dataset.state === 'ready' ? window.yearbookScene.snapshot() : new URL('scene-still.png?v=2', location.href).href;
+      image.src = window.yearbookScene && $('#drive-scene').dataset.state === 'ready' ? window.yearbookScene.snapshot() : new URL('scene-still.png?v=3', location.href).href;
       await image.decode();
       const xScale = Math.max(1080 / image.naturalWidth, 670 / image.naturalHeight);
       const drawWidth = image.naturalWidth * xScale, drawHeight = image.naturalHeight * xScale;

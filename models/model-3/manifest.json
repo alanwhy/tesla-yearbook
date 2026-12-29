@@ -1,0 +1,14 @@
+{
+  "title": "Tesla 2018 Model 3",
+  "author": "Ameer Studio",
+  "source": "https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceSha256": "d6d78c9bd1bd9c7ca87a07509a2e7b6585995fcbdec054f297167ba7c15cd878",
+  "originalTriangles": 684315,
+  "optimizedTriangles": 288969,
+  "lengthMeters": 4.69,
+  "changes": "Static mesh simplification, merged same-material parts, normalized transforms, attribute quantization and Meshopt compression; runtime black paint, glass and lighting adaptation.",
+  "outputBytes": 3733880,
+  "outputSha256": "394365503ee8734db75f6a68a875ee0a9cea60f8a7a7a02e178b7483feba06da"
+}
