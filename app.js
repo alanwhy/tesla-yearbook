@@ -22,6 +22,7 @@ function renderSummary() {
   const {summary: s, charging: c, coverage, period, updates} = report;
   setText('#distance-value', number(s.distanceKm));
   setText('#trip-value', number(s.trips));
+  $('#hero-summary').replaceChildren(document.createTextNode(`${number(s.trips)} 次出发，${s.drivingDays} 个在路上的日子。`), document.createElement('br'), document.createTextNode('和 ITesla，一起回到这一年。'));
   setText('#day-value', number(s.drivingDays));
   setText('#hour-value', number(s.drivingMinutes / 60, 1));
   setText('#period', `${period.start.replaceAll('-', '.')} — ${period.end.replaceAll('-', '.')} · 已记录片段`);
@@ -181,24 +182,27 @@ async function makePoster() {
       const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1660;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas unavailable');
-      ctx.fillStyle = '#dce7f8'; ctx.fillRect(0, 0, 1080, 1660);
-      const image = new Image(); image.src = new URL('road.svg', location.href).href;
+      ctx.fillStyle = '#0b1321'; ctx.fillRect(0, 0, 1080, 1660);
+      const image = new Image();
+      image.src = window.yearbookScene && $('#drive-scene').dataset.state === 'ready' ? window.yearbookScene.snapshot() : new URL('scene-still.png?v=2', location.href).href;
       await image.decode();
-      ctx.drawImage(image, 335, 430, 830, 850);
-      ctx.fillStyle = '#142b46'; ctx.font = '500 25px sans-serif'; ctx.fillText('Alan × ITesla · 年度行车记忆', 80, 100);
-      ctx.font = '600 78px sans-serif'; ctx.fillText('把日子，', 75, 245); ctx.fillText('开成风景。', 75, 350);
-      ctx.fillStyle = '#2758b7'; ctx.font = 'italic 128px Georgia'; ctx.fillText('2026', 75, 530);
-      ctx.fillStyle = '#142b46'; ctx.font = '110px Georgia'; ctx.fillText(number(report.summary.distanceKm), 75, 690);
-      ctx.font = '24px sans-serif'; ctx.fillText('公里，留在这一年的路上', 80, 740);
-      ctx.font = '40px Georgia'; ctx.fillText(number(report.summary.trips), 80, 845); ctx.fillText(number(report.summary.drivingDays), 270, 845);
-      ctx.font = '21px sans-serif'; ctx.fillStyle = '#526b88'; ctx.fillText('次出发', 80, 884); ctx.fillText('天在路上', 270, 884);
-      ctx.fillStyle = '#f7faff'; ctx.fillRect(60, 1230, 960, 305);
-      ctx.fillStyle = '#142b46'; ctx.font = '500 30px sans-serif'; ctx.fillText('日常收藏家', 100, 1290);
-      ctx.font = '23px sans-serif'; ctx.fillStyle = '#526b88';
-      wrapText(ctx, `有 ${report.summary.shortTrips} 次不到 10 公里的日常，也有单日 ${number(report.highlights.busiestDay.km)} 公里的远行。每一程，都让生活多了一点风景。`, 100, 1348, 860, 43);
-      ctx.font = '18px sans-serif'; ctx.fillText(`${report.period.start} 至 ${report.period.end} · 已记录片段，存在采集缺口`, 100, 1490);
-      ctx.fillStyle = '#526b88'; ctx.font = '21px sans-serif'; ctx.fillText('alanwhy.github.io/tesla-yearbook/', 80, 1590);
-      ctx.font = '19px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('明年，也要一起出发。', 1000, 1590);
+      const xScale = Math.max(1080 / image.naturalWidth, 670 / image.naturalHeight);
+      const drawWidth = image.naturalWidth * xScale, drawHeight = image.naturalHeight * xScale;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 490, 1080, 670); ctx.clip();
+      ctx.drawImage(image, (1080 - drawWidth) / 2, 490 + (670 - drawHeight) / 2, drawWidth, drawHeight); ctx.restore();
+      const blend = ctx.createLinearGradient(0, 490, 0, 660); blend.addColorStop(0, '#0b1321'); blend.addColorStop(1, '#0b132100'); ctx.fillStyle = blend; ctx.fillRect(0, 490, 1080, 170);
+      const lowerBlend = ctx.createLinearGradient(0, 1000, 0, 1160); lowerBlend.addColorStop(0, '#0b132100'); lowerBlend.addColorStop(1, '#0b1321'); ctx.fillStyle = lowerBlend; ctx.fillRect(0, 1000, 1080, 160);
+      ctx.fillStyle = '#a6bddd'; ctx.font = '500 24px sans-serif'; ctx.fillText('Alan × ITesla · 年度行车记忆', 80, 95);
+      ctx.fillStyle = '#edf3ff'; ctx.font = '550 78px sans-serif'; ctx.fillText('把日子，', 75, 222); ctx.fillText('开成风景。', 75, 327);
+      ctx.fillStyle = '#a7c6ef'; ctx.font = 'italic 114px Georgia'; ctx.fillText('2026', 75, 465);
+      ctx.fillStyle = '#edf3ff'; ctx.font = '300 108px sans-serif'; ctx.fillText(number(report.summary.distanceKm), 75, 1270);
+      ctx.fillStyle = '#91a9c7'; ctx.font = '23px sans-serif'; ctx.fillText('公里，收藏于这一年的路上', 80, 1325);
+      ctx.fillStyle = '#c7dcf7'; ctx.font = '300 40px sans-serif'; ctx.fillText(number(report.summary.trips), 80, 1420); ctx.fillText(number(report.summary.drivingDays), 410, 1420); ctx.fillText(number(report.charging.sessions), 750, 1420);
+      ctx.font = '20px sans-serif'; ctx.fillStyle = '#819bbb'; ctx.fillText('次出发', 80, 1460); ctx.fillText('天在路上', 410, 1460); ctx.fillText('次充电', 750, 1460);
+      ctx.fillStyle = '#293e59'; ctx.fillRect(80, 1510, 920, 1);
+      ctx.font = '17px sans-serif'; ctx.fillStyle = '#708bad'; ctx.fillText(`${report.period.start} 至 ${report.period.end} · 已记录片段，存在采集缺口`, 80, 1557);
+      ctx.fillStyle = '#a2bddd'; ctx.font = '20px sans-serif'; ctx.fillText('alanwhy.github.io/tesla-yearbook/', 80, 1610);
+      ctx.font = '18px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('日常收藏家 · Alan & ITesla', 1000, 1610);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('PNG unavailable');
       posterUrl = URL.createObjectURL(blob);
@@ -242,6 +246,8 @@ async function init() {
     $('#share-button').addEventListener('click', share);
     $('#report').setAttribute('aria-busy', 'false');
     document.documentElement.dataset.ready = 'true';
+    window.yearbookData = report;
+    window.dispatchEvent(new CustomEvent('yearbook:ready', {detail: report}));
   } catch (error) { console.error('Yearbook loading failed', error); $('#load-error').hidden = false; $('#report').setAttribute('aria-busy', 'false'); }
 }
 
