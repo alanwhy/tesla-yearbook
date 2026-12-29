@@ -2,12 +2,14 @@
 
 [打开 2026 用车回顾](https://alanwhy.github.io/tesla-yearbook/) · [Alan 的主页](https://alanwhy.github.io/)
 
-Alan 与 ITesla（黑色 Model 3 后轮驱动）的年度用车纪念册。第三版使用 **Ameer Studio 的真实 Tesla 2018 Model 3 车型网格**，以 Three.js 的 HDR 光影和 Leaflet 足迹地图呈现这一年。保留七章滚动故事、月份切换、出发时刻、旅途高光、补能、软件更新、行车日历与本地 PNG 海报。
+Alan 与 ITesla 的 2026 用车纪念册。第四版面向桌面浏览器。银灰色 Model 3 始终在画面里，滚动依次展开序章、里程、月份、日常、远行、补能、日历和纪念八个章节。
 
-- 三维开场：从真实车型 GLB 加载车身、玻璃、灯组、轮毂与内饰；黑色清漆材质、HDR 天空与环境反射、地面阴影、柏油颗粒、护栏和雾化远山。提供前侧、侧面、后侧、俯瞰四个机位与暮色/晨光切换。模型是作者的车型作品，并非 Tesla 官方 CAD；公路为艺术化场景。
+- 加载时，山间行车动画显示资源下载、模型解码和画面准备阶段。等待统计数据和三维首帧就绪后进入页面。WebGL 不可用、加载出错或等待超过 30 秒时切换到本地静态画面，仍可查看统计、地图和生成海报。
+- 默认跟拍沿车身平滑切换角度，可手动选择前侧、侧面、后侧、俯瞰，点击「跟拍」恢复自动镜头。左侧数据随滚动渐显，可点击底部导航直接跳转。
+- 车辆使用 Ameer Studio 的 Tesla 2018 Model 3。前后轮分别按轮胎半径与路面位移同步旋转。草地、护栏、路标、林地与远山形成视差。车漆、晨暮照明、公路和速度均为艺术化演示，与车辆实际颜色和真实路线无关。
 - 地图：真实行政区边界，北京、河北、山东的已知省级足迹；支持缩放、拖动、地区聚焦、视野重置、最长单程关系示意与手动播放。省级代表点取公开边界包围盒中心；连线**不是 GPS 行驶路线**，不能据此度量行程距离。
 - 海报：直接截取当前三维机位与统计，生成 1080 × 1660 PNG；不支持 WebGL 时使用静态场景。
-- 性能：限制像素比，交互期间限制到约 30 帧，稳定后停止重绘，滚出首屏或页面进入后台时暂停；减少动态效果设置下机位直接切换。WebGL 不可用时静态回退，统计和地图可独立使用。
+- 可随时暂停或继续行驶。后台暂停绘制，系统开启「减少动态效果」时默认停车，机位直接切换。渲染限制像素比，复用固定光源下的车辆阴影。
 - 核心运行资源、地图几何与字体策略均由本地提供，无 CDN、远程瓦片或第三方追踪依赖。支持键盘、减少动态效果、打印和独立加载失败提示。
 
 ## 数据
@@ -43,9 +45,9 @@ Alan 与 ITesla（黑色 Model 3 后轮驱动）的年度用车纪念册。第�
 - Three.js **0.188.0 / r188**，本地 `vendor/three/`；MIT 授权见对应 `LICENSE`。
 - Leaflet **1.9.4**，本地 `vendor/leaflet/`；BSD-2-Clause 授权见对应 `LICENSE`。
 - `geo/provinces.geojson`：由 [geoBoundaries CHN ADM1 元数据](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) 指向的简化行政区数据整理，仅规范化展示属性，保留地理几何。源为 geoBoundaries / Wikimedia Commons，元数据授权 **Public Domain**，代表年份 2019。下载源为 [geoBoundaries 公共发布目录](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/CHN/ADM1)。可视范围限制为足迹附近的区域视图；地图始终显示 Leaflet 与 geoBoundaries 署名。
-- Model 3：**[Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f)**，作者 **[Ameer Studio](https://sketchfab.com/uchiha.321abc)**，**CC BY 4.0**。原始 GLB 自带对应署名与授权；本地资源及改动见 `models/model-3/CREDITS.md`、`manifest.json`。原模型 684,315 三角面，经简化后为 288,969 面，合并相同材质并量化压缩，资源约 3.7 MB。黑色车漆、玻璃和灯光在运行时适配，保留原车型网格。
+- Model 3：**[Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f)**，作者 **[Ameer Studio](https://sketchfab.com/uchiha.321abc)**，**CC BY 4.0**。原始 GLB 自带对应署名与授权；本地资源及改动见 `models/model-3/CREDITS.md`、`manifest.json`。原模型 684,315 三角面，经简化后为 288,969 面，按车身和前后轮轴分别合并相同材质并量化压缩，资源约 3.75 MB。银灰色车漆、玻璃和灯光在运行时适配，保留原车型网格。
 - HDR：**[Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky)**，Greg Zaal / Jarod Guest，Poly Haven **CC0**，本地 1K HDR 用于背景及 PMREM 环境照明。署名与来源见 `environment/CREDITS.md`。
-- `scene.js`：车型加载与材质适配、自制道路和地形、四个机位与晨暮照明。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染。静态回退仍显示真实 Model 3 场景。
+- `scene.js`：车型加载与材质适配、自制循环公路和地形、滚动跟拍、手动机位与晨暮照明。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染。静态回退仍显示真实 Model 3 场景。
 - `map-view.js`：行政区加载与交互、区域汇总、示意连线动画。地图按需加载，失败不阻塞其余统计。
 
 更新 Three.js 时将 npm 对应版本 `build/three.module.js`、`build/three.core.js` 与 `LICENSE` 一起复制到 vendor；Leaflet 同样保留 ESM 文件、CSS、images 与 LICENSE。不要只替换单个 Three.js 模块文件。

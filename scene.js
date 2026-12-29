@@ -5,103 +5,53 @@ import {MeshoptDecoder} from './vendor/three/addons/libs/meshopt_decoder.module.
 
 const host=document.querySelector('#drive-scene');
 const canvas=document.querySelector('#drive-canvas');
-const status=document.querySelector('#scene-status');
+const motion=document.querySelector('#motion');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const mobile=()=>innerWidth<760;
+const reportProgress=(progress,label)=>window.dispatchEvent(new CustomEvent('drive:progress',{detail:{progress,label}}));
+const TAU=2*Math.PI, period=240;
 let renderer;
 
-function fallback(error){
-  host.dataset.state='fallback';
-  status.textContent='Model 3 静态光影 · 刷新可重试三维画面';
-  document.querySelectorAll('[data-camera],[data-light]').forEach(b=>b.disabled=true);
-  console.warn('Model 3 scene unavailable',error.message);
-}
-
 try{
-  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile()?1.25:1.6));
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,2400/innerWidth));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.95;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFShadowMap;
+  // The sun and car stay together, only the road moves under their shadow.
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
   initialize().catch(fallback);
 }catch(error){fallback(error);}
 
-async function initialize(){
-  status.textContent='正在载入真实 Model 3 模型…';
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [gltf,hdr]=await Promise.all([
-    loader.loadAsync('models/model-3/model.glb',event=>{if(event.total)status.textContent=`Model 3 模型载入 ${Math.round(event.loaded/event.total*100)}%`;}),
-    new HDRLoader().loadAsync('environment/kloppenheim_06_puresky_1k.hdr')
-  ]);
-  const scene=new THREE.Scene();
-  hdr.mapping=THREE.EquirectangularReflectionMapping;
-  scene.background=hdr;
-  scene.backgroundBlurriness=.025;
-  scene.backgroundIntensity=.12;
-  scene.backgroundRotation.y=1.75;
-  const pmrem=new THREE.PMREMGenerator(renderer);
-  scene.environment=pmrem.fromEquirectangular(hdr).texture;
-  scene.environmentIntensity=.48;
-  scene.environmentRotation.y=1.75;
-  pmrem.dispose();
-  scene.fog=new THREE.FogExp2(0x203449,.016);
+function fallback(error){
+  console.warn('Model 3 scene unavailable',error.message);
+  window.dispatchEvent(new Event('drive:fallback'));
+}
 
-  const camera=new THREE.PerspectiveCamera(38,1,.1,280);
-  const lookAt=new THREE.Vector3(0,.68,-1.72);
-  const desiredCamera=new THREE.Vector3(6.7,2.2,5.6);
-  camera.position.copy(desiredCamera);
-  const key=new THREE.DirectionalLight(0xf9e2c7,1.85);
-  key.position.set(1.5,8,6);key.castShadow=true;
-  key.shadow.mapSize.set(mobile()?1024:2048,mobile()?1024:2048);
-  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:25});
-  key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.015;key.shadow.bias=-.00008;key.shadow.radius=3;
-  scene.add(key);
-  const fill=new THREE.HemisphereLight(0xaec9e4,0x26302f,.35);scene.add(fill);
-  const rim=new THREE.DirectionalLight(0xa7c8ef,1.8);rim.position.set(-5,3.2,-7);scene.add(rim);
-  // The HDR is the reflection source; a broad directional fill keeps trim readable.
-  const roofFill=new THREE.DirectionalLight(0xdae8ff,.55);roofFill.position.set(-1,5,-2);scene.add(roofFill);
-
-  const roadZ=x=>Math.sin(x*.047)*5.1;
-  const roadAngle=Math.atan2(roadZ(.1)-roadZ(-.1),.2);
-  function terrainY(x,z){
-    const distance=Math.max(0,Math.abs(z-roadZ(x))-4.7);
-    const blend=THREE.MathUtils.smoothstep(distance,2,32);
-    const waves=Math.sin(x*.038+z*.032)*2.8+Math.cos(z*.079-x*.022)*1.9+Math.sin(x*.16+z*.13)*.7+Math.cos(x*.31-z*.21)*.18;
-    return -.13+blend*(3.2+waves+distance*.05);
-  }
-  const terrainGeometry=new THREE.PlaneGeometry(230,200,130,110);terrainGeometry.rotateX(-Math.PI/2);
-  const vertex=terrainGeometry.attributes.position,colors=[];
-  const dark=new THREE.Color(0x17242a),light=new THREE.Color(0x374941);
-  for(let i=0;i<vertex.count;i++){
-    const x=vertex.getX(i),z=vertex.getZ(i),height=terrainY(x,z);vertex.setY(i,height);
-    const shade=THREE.MathUtils.clamp(.25+height*.035+Math.sin(x*.27+z*.2)*.075,0,1);
-    const color=dark.clone().lerp(light,shade);colors.push(color.r,color.g,color.b);
-  }
-  terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeometry.computeVertexNormals();
-  const terrain=new THREE.Mesh(terrainGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:.16}));terrain.receiveShadow=true;scene.add(terrain);
-
-  const grain=asphaltTexture();
-  const roadMaterial=new THREE.MeshStandardMaterial({color:0x424a52,map:grain,roughness:.86,metalness:.03,bumpMap:grain,bumpScale:.022,envMapIntensity:.15});
-  const road=ribbon(0,7.1,roadMaterial,.005);road.receiveShadow=true;scene.add(road);
-  const paintMaterial=new THREE.MeshStandardMaterial({color:0xc6c7bd,roughness:.92,metalness:0,envMapIntensity:.16});
-  scene.add(ribbon(-3.3,.075,paintMaterial,.014),ribbon(3.3,.075,paintMaterial,.014));
+function buildHighway(scene){
+  const highway=new THREE.Group();
+  scene.add(highway);
   const dummy=new THREE.Object3D();
-  const lanes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.8,.008,.095),paintMaterial,38);
-  for(let i=0;i<38;i++){
-    const x=-110+i*6;
-    dummy.position.set(x,.015,roadZ(x));dummy.rotation.set(0,-Math.atan(Math.cos(x*.047)*.2397),0);dummy.updateMatrix();lanes.setMatrixAt(i,dummy.matrix);
-  }
-  scene.add(lanes);
-  function ribbon(offset,width,material,y){
-    const position=[],uv=[],index=[];
-    for(let i=0;i<=260;i++){
-      const x=-115+i*230/260,z=roadZ(x),normal=new THREE.Vector2(-Math.cos(x*.047)*.2397,1).normalize();
-      for(const side of [-1,1]){const shift=offset+width/2*side;position.push(x+normal.x*shift,y,z+normal.y*shift);uv.push(x*.35,(side+1)/2);}
-      if(i<260){const k=i*2;index.push(k,k+1,k+2,k+1,k+3,k+2);}
+  function instances(geometry,material,count,place){
+    const mesh=new THREE.InstancedMesh(geometry,material,count);
+    for(let i=0;i<count;i++){
+      dummy.rotation.set(0,0,0);
+      dummy.scale.setScalar(1);
+      place(i,dummy);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i,dummy.matrix);
     }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(index);geometry.computeVertexNormals();return new THREE.Mesh(geometry,material);
+    highway.add(mesh);
+    return mesh;
+  }
+  function strip(z,width,y,material){
+    const geometry=new THREE.PlaneGeometry(2*period,width);
+    geometry.rotateX(-Math.PI/2);
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(0,y,z);
+    highway.add(mesh);
+    return mesh;
   }
   function asphaltTexture(){
     const image=document.createElement('canvas');image.width=image.height=256;
@@ -110,31 +60,156 @@ async function initialize(){
     ctx.putImageData(pixels,0,0);
     const texture=new THREE.CanvasTexture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1,3);texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return texture;
   }
-  // Thin metal barriers and natural verges replace the oversized roadside props.
-  const barrierMaterial=new THREE.MeshStandardMaterial({color:0x697983,metalness:.62,roughness:.44,envMapIntensity:.6});
-  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.055,.62,.07),barrierMaterial,60);
-  for(let i=0;i<60;i++){
-    const x=-100+Math.floor(i/2)*7,side=i%2?1:-1;dummy.position.set(x,.28,roadZ(x)+side*4.0);dummy.rotation.set(0,0,0);dummy.updateMatrix();posts.setMatrixAt(i,dummy.matrix);
+  const grain=asphaltTexture();
+  grain.repeat.set(120,2);
+  const road=strip(1.78,8.5,0,new THREE.MeshStandardMaterial({color:0x535961,map:grain,roughness:.84,metalness:.03,bumpMap:grain,bumpScale:.018,envMapIntensity:.27}));
+  road.receiveShadow=true;
+  const paint=new THREE.MeshStandardMaterial({color:0xd1cfc3,roughness:.88,envMapIntensity:.14});
+  for(const z of [-1.88,5.44])strip(z,.105,.009,paint);
+  instances(new THREE.BoxGeometry(3,.01,.124),paint,60,(i,o)=>o.position.set(i*8-240,.009,1.78));
+  const steel=new THREE.MeshStandardMaterial({color:0x808791,metalness:.62,roughness:.4,envMapIntensity:.85});
+  for(const y of [.45,.58]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(480,.14,.07),steel);
+    rail.rotation.x=y>.5?.28:-.28;
+    rail.position.set(0,y,-3.3);
+    highway.add(rail);
   }
-  scene.add(posts);
-  for(const side of [-1,1]){
-    const points=[];for(let i=0;i<=160;i++){const x=-110+i*220/160;points.push(new THREE.Vector3(x,.61,roadZ(x)+side*4.0));}
-    const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),180,.045,5,false),barrierMaterial);scene.add(rail);
-  }
-  const grassImage=document.createElement('canvas');grassImage.width=64;grassImage.height=128;
-  const grassContext=grassImage.getContext('2d');grassContext.strokeStyle='#ffffff';grassContext.lineCap='round';
-  for(let i=0;i<11;i++){grassContext.lineWidth=1.2;grassContext.beginPath();grassContext.moveTo(32+(i-5)*2,127);grassContext.quadraticCurveTo(18+i*3,75,8+i*5,28+Math.abs(i-5)*10);grassContext.stroke();}
-  const grassMap=new THREE.CanvasTexture(grassImage);
-  const grassMaterial=new THREE.MeshStandardMaterial({color:0x5a6556,map:grassMap,alphaTest:.35,side:THREE.DoubleSide,roughness:1,envMapIntensity:.1});
-  const grass=new THREE.InstancedMesh(new THREE.PlaneGeometry(.6,.45),grassMaterial,480);
-  for(let i=0;i<480;i++){
-    const x=Math.sin(i*43.125)*78,side=i%2?1:-1,z=roadZ(x)+side*(4.7+Math.abs(Math.cos(i*9.257))*14);
-    const scale=.5+Math.abs(Math.sin(i*17.27))*.8;
-    dummy.position.set(x,terrainY(x,z)+scale*.2,z);dummy.rotation.set(0,i*2.39,0);dummy.scale.setScalar(scale);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
-  }
-  // Fine vegetation stays low and subordinate to the vehicle silhouette.
-  grass.material.opacity=.55;grass.material.transparent=true;scene.add(grass);dummy.scale.setScalar(1);
+  instances(new THREE.BoxGeometry(.08,.75,.095),steel,120,(i,o)=>o.position.set(i*4-240,.27,-3.38));
+  instances(new THREE.BoxGeometry(.12,.08,.04),new THREE.MeshBasicMaterial({color:0xffb669}),40,(i,o)=>o.position.set(i*12-240,.55,-3.246));
 
+  // All harmonics repeat over 240 m, including the verge and silhouettes.
+  const ground=new THREE.PlaneGeometry(480,176,320,96);
+  ground.rotateX(-Math.PI/2);
+  ground.translate(0,0,-80);
+  const v=ground.attributes.position, colors=[];
+  const grass=new THREE.Color(0x474834), rock=new THREE.Color(0x263543);
+  function elevation(x,z){
+    const t=x*TAU/period;
+    const hills=1.6*Math.cos(2*t+z*.07)+1.3*Math.sin(4*t+z*.12)+.57*Math.cos(8*t-z*.25)+.22*Math.sin(20*t+z*.33)+.08*Math.sin(48*t+z*.4);
+    const d=Math.max(0,-z-4);
+    return -.072+THREE.MathUtils.smoothstep(d,0,32)*(2.4+hills+d*(.072+.035*Math.sin(t*3+z*.02)));
+  }
+  for(let i=0;i<v.count;i++){
+    const x=v.getX(i),z=v.getZ(i);
+    v.setY(i,elevation(x,z));
+    const c=grass.clone().lerp(rock,THREE.MathUtils.smoothstep(-z,6,38));
+    c.multiplyScalar(.94+.14*Math.sin(x*TAU/period*41+z*7)*Math.cos(x*TAU/period*11-z*3.8));
+    colors.push(c.r,c.g,c.b);
+  }
+  ground.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  ground.computeVertexNormals();
+  const groundTexture=grain.clone();
+  groundTexture.colorSpace=THREE.NoColorSpace;groundTexture.repeat.set(126,46);
+  highway.add(new THREE.Mesh(ground,new THREE.MeshStandardMaterial({map:groundTexture,vertexColors:true,roughness:1,envMapIntensity:.12})));
+  // Seeded details repeat on both halves of the moving scenery.
+  const random=THREE.MathUtils.seededRandom;
+  random(708);
+  const stalks=[],tints=[];
+  for(let j=0;j<46;j++){
+    const x=random()-.5,z=(random()-.5)*.42,h=.08+random()*.28;
+    const lean=(random()-.35)*.21;
+    stalks.push(x-.009,0,z,x+.009,0,z,x+lean,h,z+.03);
+    const shade=.36+random()*.6;
+    tints.push(.11,.13,.1,.13,.14,.12,shade,shade*.87,shade*.61);
+  }
+  const tuft=new THREE.BufferGeometry();
+  tuft.setAttribute('position',new THREE.Float32BufferAttribute(stalks,3));
+  tuft.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+  const verge=Array.from({length:750},()=>[random()*period,random(),random()]);
+  instances(tuft,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),verge.length*2,(i,o)=>{
+    const [along,depth,scale]=verge[i%verge.length];
+    const x=along-(i<verge.length?period:0),z=-3.18-depth*3.4;
+    o.position.set(x,elevation(x,z)-.02,z);
+    o.scale.setScalar(.5+scale);
+    o.rotation.y=depth*5;
+  });
+
+  const tree=document.createElement('canvas');
+  tree.width=192;tree.height=384;
+  const pen=tree.getContext('2d');
+  pen.fillStyle=pen.strokeStyle='#fff';
+  pen.fillRect(94,10,5,374);
+  for(let i=0;i<210;i++){
+    const y=10+i*1.55;
+    const r=(i%2?1:-1)*(y*.255+4)*(.2+.8*random());
+    pen.lineWidth=1+i*.018;
+    pen.beginPath();pen.moveTo(96,y);pen.lineTo(96+r,y+Math.abs(r)*.42);pen.stroke();
+    for(let n=0;n<14;n++){
+      const x=r*random();
+      pen.beginPath();pen.moveTo(96+x,y+Math.abs(x)*.42);
+      pen.lineTo(96+x*1.11,y+Math.abs(x)*.42+random()*25-15);pen.stroke();
+    }
+  }
+  const trees=Array.from({length:1270},()=>[random()*period,random(),random()]);
+  const canopy=pen.createLinearGradient(0,120,0,366);
+  canopy.addColorStop(0,'#ffffff');canopy.addColorStop(1,'#889592');
+  pen.globalCompositeOperation='source-in';
+  pen.fillStyle=canopy;pen.fillRect(0,0,192,384);
+  const forest=instances(new THREE.PlaneGeometry(1,2),new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(tree),side:THREE.DoubleSide,alphaTest:.38
+  }),trees.length*2,(i,o)=>{
+    const [along,depth,scale]=trees[i%trees.length];
+    const x=along-(i<trees.length?period:0);
+    const z=-26-depth*36;
+    const size=(.62+scale*.89)*(1.04+.54*Math.sin(5*TAU*x/period)+.4*Math.cos(11*TAU*x/period));
+    o.position.set(x,elevation(x,z)+size*.86-.16,z);
+    o.rotation.y=(depth-.5)*.96;
+    o.scale.setScalar(size);
+  });
+  trees.forEach(([,d,s],i)=>{
+    const color=new THREE.Color(0x22333c).lerp(new THREE.Color(0x4b5648),d*.5+s*.35);
+    forest.setColorAt(i,color);forest.setColorAt(i+trees.length,color);
+  });
+  // Crossed branches preserve the silhouettes from both tracking angles.
+  const cross=forest.clone();
+  for(let i=0;i<cross.count;i++){
+    forest.getMatrixAt(i,dummy.matrix);
+    dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
+    dummy.rotateY(Math.PI/2);
+    dummy.updateMatrix();
+    cross.setMatrixAt(i,dummy.matrix);
+  }
+  highway.add(cross);
+  return highway;
+}
+
+async function initialize(){
+  if(host.dataset.state==='fallback')return;
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const files=[0,0];
+  function progress(id,fraction){
+    files[id]=fraction;
+    const step=files[0]*55+files[1]*18;
+    reportProgress(8+step,step<55?'银灰色车身就位中':'把天空映上车窗');
+  }
+  const [gltf,hdr]=await Promise.all([
+    loader.loadAsync('models/model-3/model.glb?v=4',e=>progress(0,e.total?e.loaded/e.total*.94:0)).then(v=>{progress(0,1);return v;}),
+    new HDRLoader().loadAsync('environment/kloppenheim_06_puresky_1k.hdr',e=>progress(1,e.total?e.loaded/e.total*.94:0)).then(v=>{progress(1,1);return v;})
+  ]);
+  if(host.dataset.state==='fallback')return;
+  const scene=new THREE.Scene();
+  hdr.mapping=THREE.EquirectangularReflectionMapping;
+  scene.background=hdr;
+  scene.backgroundBlurriness=0;
+  scene.backgroundRotation.y=1.75;
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromEquirectangular(hdr).texture;
+  scene.environmentRotation.y=1.75;
+  pmrem.dispose();
+  scene.fog=new THREE.FogExp2(0x62778d,.013);
+  const camera=new THREE.PerspectiveCamera(38,1,.1,270);
+  const lookAt=new THREE.Vector3(0,.69,0);
+  const key=new THREE.DirectionalLight(0xf9e2c7,1.85);
+  key.position.set(1.5,8,6);key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048);
+  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:.5,far:25});
+  key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.015;key.shadow.bias=-.00008;key.shadow.radius=3;
+  scene.add(key);
+  const fill=new THREE.HemisphereLight(0xaec9e4,0x26302f,.35);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xa7c8ef,1.8);rim.position.set(-5,3.2,-7);scene.add(rim);
+  // The HDR is the reflection source; a broad directional fill keeps trim readable.
+  const roofFill=new THREE.DirectionalLight(0xdae8ff,.55);roofFill.position.set(-1,5,-2);scene.add(roofFill);
+  const highway=buildHighway(scene);
   const car=gltf.scene;car.name='Tesla_2018_Model_3_Ameer_Studio';
   const materialCache=new Map(),lampMaterials=[];
   car.traverse(object=>{
@@ -143,7 +218,7 @@ async function initialize(){
       if(materialCache.has(original))return materialCache.get(original);
       const name=original.name.toLowerCase();let material=original.clone();
       if(name.startsWith('primary')){
-        material=new THREE.MeshPhysicalMaterial({name:original.name,color:0x04070a,metalness:.2,roughness:.22,clearcoat:1,clearcoatRoughness:.12,normalMap:original.normalMap,aoMap:original.aoMap,aoMapIntensity:.6,envMapIntensity:1.1});
+        material=new THREE.MeshPhysicalMaterial({name:original.name,color:0x898d91,metalness:.76,roughness:.28,clearcoat:.61,clearcoatRoughness:.17,normalMap:original.normalMap,aoMap:original.aoMap,aoMapIntensity:.6,envMapIntensity:1.1});
       }else if(name.startsWith('glass')){
         material=new THREE.MeshPhysicalMaterial({name:original.name,color:0x31485b,map:original.map,metalness:.04,roughness:.09,clearcoat:1,clearcoatRoughness:.06,transparent:true,opacity:.86,depthWrite:false,side:THREE.FrontSide,envMapIntensity:1.05});
       }else if(name.includes('front_light')||name.includes('rear_light')||name.includes('breaklight')){
@@ -166,55 +241,147 @@ async function initialize(){
     if(object.material.length===1)object.material=object.material[0];
     object.castShadow=!([object.material].flat().some(m=>m.transparent));object.receiveShadow=true;
   });
-  car.rotation.y=-roadAngle;car.position.set(0,.025,-1.72);scene.add(car);
-  const modelBounds=new THREE.Box3().setFromObject(car),modelSize=modelBounds.getSize(new THREE.Vector3());
+  // The paired tires share a Z axis. Derive its position from the tire mesh,
+  // after GLTFLoader has applied the quantized attribute transforms.
+  const axles=['Front','Rear'].map(prefix=>{
+    const parts=car.children.filter(obj=>obj.name.startsWith(prefix+'_'));
+    const tire=parts.find(obj=>obj.material.name==='wheels.3');
+    if(!tire)throw new Error('Missing wheel assembly: '+prefix);
+    const bounds=new THREE.Box3().setFromObject(tire,true);
+    const pivot=new THREE.Group();
+    bounds.getCenter(pivot.position);
+    car.add(pivot);
+    for(const part of parts)pivot.attach(part);
+    return {pivot,radius:(bounds.max.y-bounds.min.y)/2};
+  });
+  car.position.y=.001;
+  scene.add(car);
+  const modelSize=new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3());
   const shadowImage=document.createElement('canvas');shadowImage.width=shadowImage.height=128;
   const shadowContext=shadowImage.getContext('2d'),gradient=shadowContext.createRadialGradient(64,64,12,64,64,64);gradient.addColorStop(0,'rgba(0,0,0,.65)');gradient.addColorStop(.6,'rgba(0,0,0,.4)');gradient.addColorStop(1,'rgba(0,0,0,0)');shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,128,128);
-  const contact=new THREE.Mesh(new THREE.PlaneGeometry(5.3,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowImage),transparent:true,depthWrite:false,opacity:.62}));contact.rotation.x=-Math.PI/2;contact.rotation.z=roadAngle;contact.position.set(0,.017,-1.72);scene.add(contact);
-
-  let activeView='follow',lightMode='dusk',visible=true,frame,lastFrame=0,settlingUntil=performance.now()+1900;
-  const pointer=new THREE.Vector2();
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(5.3,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowImage),transparent:true,depthWrite:false,opacity:.62}));contact.rotation.x=-Math.PI/2;contact.position.set(0,.012,0);scene.add(contact);
+  // Yaw, elevation and distance in car space. Orbit around the car instead
+  // of interpolating a straight line through the passenger compartment.
+  const views={follow:[.84,.16,8.9],side:[.04,.12,9.6],rear:[-.91,.18,8.8],aerial:[.63,.94,10.8]};
+  const shots=[views.follow,[.4,.085,9.25],views.side,[-.66,.15,9.15],[-1.05,.31,9.8],[-.24,.85,10.4],[.55,.39,9.21],[.94,.12,8.55]];
+  let activeView='auto',lightMode='dusk',frame,previous=0,distance=0,paused=reduced.matches;
+  let ready=false,dirty=true;
+  const orbit=[...shots[0]];
+  const target=[...orbit];
+  function setView(view){
+    if(view!=='auto'&&!views[view])return;
+    activeView=view;
+    document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===view)));
+    host.dataset.view=view;
+    wake();
+  }
   function setLight(mode){
-    lightMode=mode;const dawn=mode==='dawn';
-    scene.backgroundIntensity=dawn?.65:.12;scene.environmentIntensity=dawn?.85:.48;
-    scene.fog.color.set(dawn?0x808b91:0x203449);scene.fog.density=dawn?.010:.016;
-    key.color.set(dawn?0xffe0bc:0xf1dec7);key.intensity=dawn?3.1:1.85;
-    fill.intensity=dawn?.65:.35;rim.intensity=dawn?1.25:1.8;renderer.toneMappingExposure=dawn?1.05:.95;
+    lightMode=mode;
+    const dawn=mode==='dawn';
+    scene.backgroundIntensity=dawn?.88:.32;
+    scene.environmentIntensity=dawn?.87:.55;
+    scene.fog.color.set(dawn?0xaebac3:0x697f95);
+    scene.fog.density=dawn?.010:.014;
+    key.color.set(dawn?0xffe3c6:0xffebd9);
+    key.intensity=dawn?2.95:2.05;
+    fill.intensity=dawn?.67:.42;
+    rim.intensity=dawn?1.15:1.65;
+    renderer.toneMappingExposure=dawn?1:.94;
     lampMaterials.forEach(material=>material.emissiveIntensity=dawn?.12:.65);
     document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===mode)));
-    host.dataset.light=mode;settlingUntil=performance.now()+1300;wake();
+    host.dataset.light=mode;
+    wake();
   }
-  function setView(view){
-    activeView=view;
-    const positions={follow:[6.7,2.2,5.6],side:[.2,1.95,8.8],rear:[-7.1,2.35,5.2],aerial:[5.8,10,7.2]};
-    if(!positions[view])return;
-    desiredCamera.set(...positions[view]);
-    document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===view)));
-    host.dataset.view=view;settlingUntil=performance.now()+1900;
-    if(reduced.matches)camera.position.copy(desiredCamera);wake();
+  function setPaused(value){
+    paused=value;
+    motion.setAttribute('aria-pressed',String(paused));
+    motion.querySelector('span').textContent=paused?'继续行驶':'暂停行驶';
+    previous=0;
+    wake();
   }
   function resize(){
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,2400/host.clientWidth));
     renderer.setSize(host.clientWidth,host.clientHeight,false);
-    camera.aspect=host.clientWidth/host.clientHeight;camera.fov=mobile()?44:38;camera.updateProjectionMatrix();settlingUntil=performance.now()+500;wake();
+    wake();
   }
-  function render(time=performance.now()){
-    frame=undefined;if(!visible||document.hidden)return;
-    if(time-lastFrame<30&&!reduced.matches){wake();return;}lastFrame=time;
-    const next=desiredCamera.clone();if(!mobile()&&!reduced.matches){next.x+=pointer.x*.18;next.y+=pointer.y*.1;}
-    camera.position.lerp(next,reduced.matches?1:.085);camera.lookAt(lookAt);renderer.render(scene,camera);
-    if(time<settlingUntil&&!reduced.matches)wake();
+  function pose([yaw,pitch,radius],center=false){
+    const w=host.clientWidth,h=host.clientHeight;
+    const planar=radius*Math.cos(pitch);
+    camera.position.set(planar*Math.sin(yaw),.69+radius*Math.sin(pitch),planar*Math.cos(yaw));
+    camera.lookAt(lookAt);
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.max(center?.31:.235,(center?.68:.555)*h/w)));
+    camera.setViewOffset(w,h,center?0:-w*.198,center?0:-h*.037,w,h);
+    camera.updateProjectionMatrix();
   }
-  function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(render);}
-  host.addEventListener('pointermove',event=>{if(event.pointerType==='mouse'){const rect=host.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width-.5,.5-(event.clientY-rect.top)/rect.height);settlingUntil=performance.now()+400;wake();}});
-  host.addEventListener('pointerleave',()=>{pointer.set(0,0);settlingUntil=performance.now()+500;wake();});
+  function draw(time){
+    frame=undefined;
+    if(document.hidden||host.dataset.state!=='ready')return;
+    const dt=previous?Math.min(.09,(time-previous)/1000):0;
+    previous=time;
+    const p=THREE.MathUtils.clamp(window.driveChapter||0,0,shots.length-1);
+    const i=Math.min(shots.length-2,Math.floor(p));
+    const blend=THREE.MathUtils.smoothstep(p-i,.03,.97);
+    let moving=false;
+    for(let k=0;k<3;k++){
+      target[k]=activeView==='auto'?THREE.MathUtils.lerp(shots[i][k],shots[i+1][k],blend):views[activeView][k];
+      const delta=target[k]-orbit[k];
+      if(reduced.matches||Math.abs(delta)<.0001)orbit[k]=target[k];
+      else {orbit[k]+=delta*(1-Math.exp(-dt*8));moving=true;}
+    }
+    if(!paused){
+      distance+=dt*8.2;
+      highway.position.x=period/2-((distance+period/2)%period);
+      for(const axle of axles)axle.pivot.rotation.z=-(distance/axle.radius)%TAU;
+    }
+    if(dirty||moving||!paused){
+      pose(orbit);
+      renderer.render(scene,camera);
+      dirty=moving;
+    }
+    if(!paused||moving)schedule();
+  }
+  function schedule(){
+    if(ready&&!frame&&!document.hidden&&host.dataset.state==='ready')frame=requestAnimationFrame(draw);
+  }
+  function wake(){dirty=true;schedule();}
+  function snapshot(center=true){
+    pose(orbit,center);
+    renderer.render(scene,camera);
+    const png=canvas.toDataURL('image/png');
+    pose(orbit);
+    renderer.render(scene,camera);
+    return png;
+  }
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;fallback(new Error('WebGL context lost'));});
+  resize();setLight('dusk');setView('auto');setPaused(paused);
+  reportProgress(88,'调整后视镜，点亮车灯');
+  pose(orbit);
+  await renderer.compileAsync(scene,camera);
+  if(host.dataset.state==='fallback')return;
+  reportProgress(96,'公路已铺好');
+  renderer.render(scene,camera);
+  await new Promise(requestAnimationFrame);
+  if(host.dataset.state==='fallback')return;
+  renderer.render(scene,camera);
+  host.dataset.state='ready';
+  ready=true;
   document.querySelectorAll('[data-camera]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.camera)));
   document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setLight(b.dataset.light)));
+  motion.addEventListener('click',()=>setPaused(!paused));
   new ResizeObserver(resize).observe(host);
-  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){settlingUntil=performance.now()+350;wake();}else if(frame){cancelAnimationFrame(frame);frame=undefined;}},{rootMargin:'100px'}).observe(host);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();else if(frame){cancelAnimationFrame(frame);frame=undefined;}});
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();if(frame)cancelAnimationFrame(frame);fallback(new Error('WebGL context lost'));});
-  window.yearbookScene={setView,setLight,snapshot(){camera.position.copy(desiredCamera);camera.lookAt(lookAt);renderer.render(scene,camera);return canvas.toDataURL('image/png');},getState(){return{view:activeView,light:lightMode,visible,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,revision:THREE.REVISION,model:'Tesla 2018 Model 3',author:'Ameer Studio',source:'models/model-3/model.glb',modelDimensions:modelSize.toArray(),environment:'Kloppenheim 06 Pure Sky HDR'};}};
-  resize();setView('follow');setLight('dusk');camera.lookAt(lookAt);renderer.render(scene,camera);host.dataset.state='ready';
-  status.textContent='Model 3 · 真实车型网格与 HDR 光影';
-  window.dispatchEvent(new CustomEvent('yearbook:scene-ready'));
+  reduced.addEventListener('change',()=>setPaused(reduced.matches));
+  window.addEventListener('drive:scroll',wake);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){cancelAnimationFrame(frame);frame=undefined;}
+    else {previous=0;wake();}
+  });
+  window.yearbookScene={
+    setView,setLight,setPaused,snapshot,
+    getState(){return {view:activeView,light:lightMode,paused,distance,orbit:[...orbit],
+      axles:axles.map(a=>({angle:a.pivot.rotation.z,radius:a.radius})),triangles:renderer.info.render.triangles,
+      calls:renderer.info.render.calls,revision:THREE.REVISION,model:'Tesla 2018 Model 3',author:'Ameer Studio',
+      source:'models/model-3/model.glb',modelDimensions:modelSize.toArray(),environment:'Kloppenheim 06 Pure Sky HDR'};}
+  };
+  window.dispatchEvent(new Event('yearbook:scene-ready'));
+  wake();
 }

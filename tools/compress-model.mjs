@@ -11,7 +11,7 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const [source, prepared, target] = process.argv.slice(2);
 if(!source || !prepared || !target) throw new Error('Usage: node compress-model.mjs original.glb prepared.glb output.glb');
 const doc=await io.read(prepared);
-const attribution={title:'Tesla 2018 Model 3',author:'Ameer Studio',source:'https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f',license:'CC-BY-4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),originalTriangles:684315,optimizedTriangles:288969,lengthMeters:4.69,changes:'Static mesh simplification, merged same-material parts, normalized transforms, attribute quantization and Meshopt compression; runtime black paint, glass and lighting adaptation.'};
+const attribution={title:'Tesla 2018 Model 3',author:'Ameer Studio',source:'https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f',license:'CC-BY-4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex'),originalTriangles:684315,optimizedTriangles:288969,lengthMeters:4.69,changes:'Static mesh simplification, merged parts per axle and body, normalized transforms, attribute quantization and Meshopt compression; runtime rotating wheels, silver-gray paint, glass and lighting adaptation.'};
 doc.getRoot().getAsset().copyright='Tesla 2018 Model 3 by Ameer Studio, CC BY 4.0';
 doc.getRoot().getAsset().extras=attribution;
 await doc.transform(prune(),dedup(),meshopt({encoder:MeshoptEncoder,level:'high'}));

@@ -8,8 +8,8 @@ Adaptations for this personal yearbook:
 
 - Normalize the static model to a 4.69 m display length, center its body and place the tires on the road.
 - Reduce mesh detail from 684,315 to 288,969 triangles, retaining the body, glazing, light assemblies, wheels and interior.
-- Merge pieces with shared materials; quantize attributes and use Meshopt compression for browser delivery.
-- Apply black paint, tinted glass, subdued interior and lighting materials at runtime. The original model's proportions and recognizable parts remain the source geometry.
+- Merge pieces with shared materials within each axle and the body separately; quantize attributes and use Meshopt compression for browser delivery.
+- Rotate the paired front and rear wheels around their tire centres in sync with the road. Apply silver-gray metallic paint, tinted glass, subdued interior and lighting materials at runtime. The original model's proportions and recognizable parts remain the source geometry.
 - Use a neutral license plate material; no real owner's plate is reproduced.
 
 These are visualization adaptations, not Tesla factory CAD or a guarantee of any exact factory trim specification. Tesla has not endorsed this project.

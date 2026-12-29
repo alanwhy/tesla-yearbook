@@ -8,7 +8,7 @@
   "originalTriangles": 684315,
   "optimizedTriangles": 288969,
   "lengthMeters": 4.69,
-  "changes": "Static mesh simplification, merged same-material parts, normalized transforms, attribute quantization and Meshopt compression; runtime black paint, glass and lighting adaptation.",
-  "outputBytes": 3733880,
-  "outputSha256": "394365503ee8734db75f6a68a875ee0a9cea60f8a7a7a02e178b7483feba06da"
+  "changes": "Static mesh simplification, merged parts per axle and body, normalized transforms, attribute quantization and Meshopt compression; runtime rotating wheels, silver-gray paint, glass and lighting adaptation.",
+  "outputBytes": 3745808,
+  "outputSha256": "ff4155eab778db6ae4684609016474bb352967366ee9ca7c106b64f34d490a29"
 }

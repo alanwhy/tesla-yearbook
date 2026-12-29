@@ -39,13 +39,16 @@ for obj in list(bpy.context.scene.objects):
 groups = {}
 for obj in meshes:
     key = tuple(m.name for m in obj.data.materials if m)
-    groups.setdefault(key, []).append(obj)
-for key, objects in groups.items():
+    # Each wheel object contains both sides of one axle. Keep wheel centres
+    # separate from chrome trim and leave the brake callipers on the body.
+    prefix = 'Front' if obj.name.startswith('wheels_') else 'Rear' if obj.name.startswith('wheels.001_') else 'Body'
+    groups.setdefault((prefix, key), []).append(obj)
+for (prefix, key), objects in groups.items():
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects: obj.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
     if len(objects) > 1: bpy.ops.object.join()
-    bpy.context.object.name = 'Model3_' + (key[0] if key else 'unassigned')
+    bpy.context.object.name = prefix + '_' + (key[0] if key else 'unassigned')
 bpy.ops.object.select_all(action='SELECT')
 bpy.context.scene['model_title'] = 'Tesla 2018 Model 3'
 bpy.context.scene['model_author'] = 'Ameer Studio'
