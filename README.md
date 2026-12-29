@@ -2,11 +2,12 @@
 
 [打开 2026 用车回顾](https://alanwhy.github.io/tesla-yearbook/) · [Alan 的主页](https://alanwhy.github.io/)
 
-Alan 与 ITesla 的 2026 用车纪念册。第四版面向桌面浏览器。银灰色 Model 3 始终在画面里，滚动依次展开序章、里程、月份、日常、远行、补能、日历和纪念八个章节。
+Alan 与 ITesla 的 2026 用车纪念册。第五版面向桌面浏览器。银灰色 Model 3 始终在画面里，滚动依次展开序章、里程、月份、日常、远行、补能、日历和纪念八个章节。
 
 - 加载时，山间行车动画显示资源下载、模型解码和画面准备阶段。等待统计数据和三维首帧就绪后进入页面。WebGL 不可用、加载出错或等待超过 30 秒时切换到本地静态画面，仍可查看统计、地图和生成海报。
 - 默认跟拍沿车身平滑切换角度，可手动选择前侧、侧面、后侧、俯瞰，点击「跟拍」恢复自动镜头。左侧数据随滚动渐显，可点击底部导航直接跳转。
-- 车辆使用 Ameer Studio 的 Tesla 2018 Model 3。前后轮分别按轮胎半径与路面位移同步旋转。草地、护栏、路标、林地与远山形成视差。车漆、晨暮照明、公路和速度均为艺术化演示，与车辆实际颜色和真实路线无关。
+- 「随行」光线沿滚动进度从白天过渡到夜晚。序章和里程从春日城区与樱花大道出发，月份和日常经过夏日湖岸与风机，远行和补能转向秋日山林与夕照，日历和纪念抵达初雪与星夜。反向滚动可回看，手动选择晨光、暮色或夜晚时锁定光线，仍可滚动换景。
+- 车辆使用 Ameer Studio 的 Tesla 2018 Model 3。前后轮分别按轮胎半径与路面位移同步旋转。草地、护栏、路标、林地与远山形成视差。车漆、天气、公路和速度均为艺术化演示。四季按章节编排，不代表当次旅程的时间、地点或实况。
 - 地图：真实行政区边界，北京、河北、山东的已知省级足迹；支持缩放、拖动、地区聚焦、视野重置、最长单程关系示意与手动播放。省级代表点取公开边界包围盒中心；连线**不是 GPS 行驶路线**，不能据此度量行程距离。
 - 海报：直接截取当前三维机位与统计，生成 1080 × 1660 PNG；不支持 WebGL 时使用静态场景。
 - 可随时暂停或继续行驶。后台暂停绘制，系统开启「减少动态效果」时默认停车，机位直接切换。渲染限制像素比，复用固定光源下的车辆阴影。
@@ -46,8 +47,9 @@ Alan 与 ITesla 的 2026 用车纪念册。第四版面向桌面浏览器。银�
 - Leaflet **1.9.4**，本地 `vendor/leaflet/`；BSD-2-Clause 授权见对应 `LICENSE`。
 - `geo/provinces.geojson`：由 [geoBoundaries CHN ADM1 元数据](https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM1/) 指向的简化行政区数据整理，仅规范化展示属性，保留地理几何。源为 geoBoundaries / Wikimedia Commons，元数据授权 **Public Domain**，代表年份 2019。下载源为 [geoBoundaries 公共发布目录](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/CHN/ADM1)。可视范围限制为足迹附近的区域视图；地图始终显示 Leaflet 与 geoBoundaries 署名。
 - Model 3：**[Tesla 2018 Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f)**，作者 **[Ameer Studio](https://sketchfab.com/uchiha.321abc)**，**CC BY 4.0**。原始 GLB 自带对应署名与授权；本地资源及改动见 `models/model-3/CREDITS.md`、`manifest.json`。原模型 684,315 三角面，经简化后为 288,969 面，按车身和前后轮轴分别合并相同材质并量化压缩，资源约 3.75 MB。银灰色车漆、玻璃和灯光在运行时适配，保留原车型网格。
-- HDR：**[Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky)**，Greg Zaal / Jarod Guest，Poly Haven **CC0**，本地 1K HDR 用于背景及 PMREM 环境照明。署名与来源见 `environment/CREDITS.md`。
-- `scene.js`：车型加载与材质适配、自制循环公路和地形、滚动跟拍、手动机位与晨暮照明。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染。静态回退仍显示真实 Model 3 场景。
+- HDR：**[Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky)**，Greg Zaal / Jarod Guest，Poly Haven **CC0**，本地 1K HDR 用于天空云层和 PMREM 环境照明。署名与来源见 `environment/CREDITS.md`。
+- `scene.js`：车型加载与材质适配、自制循环公路和地形、滚动跟拍、手动机位与滚动分镜。`scene-still.png`、`cover.png` 与 PNG 海报均从本地场景渲染。静态回退仍显示真实 Model 3 场景。
+- `landscape.js` 使用 Three.js 实例化几何、程序生成的纹理和着色器绘制城市、花树、湖面、帆船、风机、林地和木屋。通过滚动进度控制景物分布、灯光与雾色，使用行驶距离驱动风叶、花瓣、落叶与飘雪，暂停行驶时这些动态同步停止。
 - `map-view.js`：行政区加载与交互、区域汇总、示意连线动画。地图按需加载，失败不阻塞其余统计。
 
 更新 Three.js 时将 npm 对应版本 `build/three.module.js`、`build/three.core.js` 与 `LICENSE` 一起复制到 vendor；Leaflet 同样保留 ESM 文件、CSS、images 与 LICENSE。不要只替换单个 Three.js 模块文件。

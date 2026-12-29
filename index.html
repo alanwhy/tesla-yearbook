@@ -9,15 +9,15 @@
   <meta property="og:description" content="890 次出发，9,901 公里。把这一年，慢慢翻回来。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://alanwhy.github.io/tesla-yearbook/">
-  <meta property="og:image" content="https://alanwhy.github.io/tesla-yearbook/cover.png?v=4">
+  <meta property="og:image" content="https://alanwhy.github.io/tesla-yearbook/cover.png?v=5">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <title>把日子，开成风景。｜Alan 的 2026 用车回顾</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="app.js?v=5"></script>
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 </head>
 <body class="starting">
@@ -54,6 +54,7 @@
   </div>
   <header class="site-head">
     <a class="home-link" href="../" aria-label="返回 Alan 主页"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M1 29C20 17 7 12 23 3M15 29C34 17 21 12 37 3M8 29l6-5m3-4 2-5m2-4 4-5"/></svg>Alan 的行车记忆</a>
+    <span id="scenery"></span>
     <div class="tools">
       <div class="choices" role="group" aria-label="三维车辆机位">
         <button data-camera="auto" aria-pressed="true">跟拍</button>
@@ -61,7 +62,7 @@
         <button data-camera="rear">后侧</button><button data-camera="aerial">俯瞰</button>
       </div>
       <div class="choices" role="group" aria-label="光线">
-        <button data-light="dusk" aria-pressed="true">暮色</button><button data-light="dawn">晨光</button>
+        <button data-light="auto" aria-pressed="true">随行</button><button data-light="dawn">晨光</button><button data-light="dusk">暮色</button><button data-light="night">夜晚</button>
       </div>
       <span id="scene-status" hidden>静态画面</span>
       <button class="about" data-open="notes">关于回顾</button>
@@ -164,7 +165,7 @@
     <button id="motion" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M7 5h3v14H7zm7 0h3v14h-3z"/><path class="play" d="M6 4v16l14-8z"/></svg><span>暂停行驶</span></button>
   </div>
   <div id="toast" role="status" class="toast" hidden></div>
-  <dialog id="notes" aria-labelledby="notes-title"><div class="dialog-top"><h2 id="notes-title">关于这份回顾</h2><button data-close aria-label="关闭数据说明">×</button></div><div class="dialog-body"><p>这是 Alan 与 ITesla 的私人用车记忆公开版，所有数字来自 TeslaMate 的已有记录。</p><h3>时间与覆盖</h3><p id="notes-coverage"></p><p>行程、充电按开始时间归入统计期，全部时间为北京时间。跨日行程归在出发日。无记录不能解读为没有用车，也不能据此计算全年真实平均值或完整同比。</p><h3>这些数字怎么算</h3><ul><li>里程：累加行程表的 distance，不用里程表差值补齐缺口。</li><li>驾驶时长：累加行程 duration_min；出发天数按行程开始日期去重。</li><li>月份与日历：来自已记录行程；采样覆盖天数按车辆采样日期去重，两者含义不同。</li><li>足迹：仅由已解析行程端点归纳至省级，同一行程可涉及两地；不代表所有经过地区。未解析地址不会推测补齐。</li><li>补能：累计充入电池的 charge_energy_added；快充按充电明细的快充标记统计。充入电量不等于行驶消耗，不能直接据此计算驾驶电耗。</li><li>平均起止电量：按各次充电的起止电量分别取算术平均。快充以记录标记为准。</li><li>更新：记录的车辆软件更新事件；不表示每次都完成安装。</li></ul><h3>公开内容</h3><p>车辆采用 <a href="https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f" target="_blank" rel="noopener">Ameer Studio 的 Tesla 2018 Model 3</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授权使用；已做网格优化、银灰色车漆、轮轴动画与玻璃灯光适配。场景天空与环境照明采用 <a href="https://polyhaven.com/a/kloppenheim_06_puresky" target="_blank" rel="noopener">Poly Haven 的 Kloppenheim 06 Pure Sky</a>（Greg Zaal / Jarod Guest，CC0）。模型并非 Tesla 官方 CAD，公路和行驶速度为艺术化演示，与实际路况及车速无关。地图代表点来自公开行政区边界的包围盒中心，连线只表示省级地点关系，不是实际 GPS 轨迹。地图支持缩放和地区聚焦。底图使用本地 geoBoundaries 公共领域地理数据，不依赖在线瓦片。</p><p>这里公开了统计汇总、日级行程汇总与省级足迹。不包含精确坐标、家庭地址、VIN、账户令牌或服务器凭据。网页为静态快照，不连接车辆或数据库。</p><h3>呈现参考</h3><p>分章记忆参考 <a href="https://www.digitaling.com/projects/378062.html" target="_blank" rel="noopener">网易云年度报告</a>，四季表达参考 <a href="https://www.ithome.com/1/047/942.htm" target="_blank" rel="noopener">2026 网易云报告</a>，出行高光参考 <a href="https://finance.sina.com.cn/tech/roll/2025-12-26/doc-inhecmrn1011550.shtml" target="_blank" rel="noopener">高德出行报告</a>。主题化视觉与个性化结尾也参考 QQ 音乐和 B站年度总结的公开案例。视觉与文案独立创作。</p><p class="quiet">个人作品，与 Tesla 官方无关联。</p></div></dialog>
+  <dialog id="notes" aria-labelledby="notes-title"><div class="dialog-top"><h2 id="notes-title">关于这份回顾</h2><button data-close aria-label="关闭数据说明">×</button></div><div class="dialog-body"><p>这是 Alan 与 ITesla 的私人用车记忆公开版，所有数字来自 TeslaMate 的已有记录。</p><h3>时间与覆盖</h3><p id="notes-coverage"></p><p>行程、充电按开始时间归入统计期，全部时间为北京时间。跨日行程归在出发日。无记录不能解读为没有用车，也不能据此计算全年真实平均值或完整同比。</p><h3>这些数字怎么算</h3><ul><li>里程：累加行程表的 distance，不用里程表差值补齐缺口。</li><li>驾驶时长：累加行程 duration_min；出发天数按行程开始日期去重。</li><li>月份与日历：来自已记录行程；采样覆盖天数按车辆采样日期去重，两者含义不同。</li><li>足迹：仅由已解析行程端点归纳至省级，同一行程可涉及两地；不代表所有经过地区。未解析地址不会推测补齐。</li><li>补能：累计充入电池的 charge_energy_added；快充按充电明细的快充标记统计。充入电量不等于行驶消耗，不能直接据此计算驾驶电耗。</li><li>平均起止电量：按各次充电的起止电量分别取算术平均。快充以记录标记为准。</li><li>更新：记录的车辆软件更新事件；不表示每次都完成安装。</li></ul><h3>公开内容</h3><p>车辆采用 <a href="https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f" target="_blank" rel="noopener">Ameer Studio 的 Tesla 2018 Model 3</a>，依 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 授权使用；已做网格优化、银灰色车漆、轮轴动画与玻璃灯光适配。场景天空与环境照明采用 <a href="https://polyhaven.com/a/kloppenheim_06_puresky" target="_blank" rel="noopener">Poly Haven 的 Kloppenheim 06 Pure Sky</a>（Greg Zaal / Jarod Guest，CC0）。模型并非 Tesla 官方 CAD，四季景色、昼夜变化、公路与车速均为艺术化演示，不对应实际地点、天气或行驶时刻。地图代表点来自公开行政区边界的包围盒中心，连线只表示省级地点关系，不是实际 GPS 轨迹。地图支持缩放和地区聚焦。底图使用本地 geoBoundaries 公共领域地理数据，不依赖在线瓦片。</p><p>这里公开了统计汇总、日级行程汇总与省级足迹。不包含精确坐标、家庭地址、VIN、账户令牌或服务器凭据。网页为静态快照，不连接车辆或数据库。</p><h3>呈现参考</h3><p>分章记忆参考 <a href="https://www.digitaling.com/projects/378062.html" target="_blank" rel="noopener">网易云年度报告</a>，四季表达参考 <a href="https://www.ithome.com/1/047/942.htm" target="_blank" rel="noopener">2026 网易云报告</a>，出行高光参考 <a href="https://finance.sina.com.cn/tech/roll/2025-12-26/doc-inhecmrn1011550.shtml" target="_blank" rel="noopener">高德出行报告</a>。主题化视觉与个性化结尾也参考 QQ 音乐和 B站年度总结的公开案例。视觉与文案独立创作。</p><p class="quiet">个人作品，与 Tesla 官方无关联。</p></div></dialog>
   <dialog id="poster-dialog" class="poster-dialog" aria-labelledby="poster-title"><div class="dialog-top"><h2 id="poster-title">把这一年存下来</h2><button data-close aria-label="关闭海报">×</button></div><div class="dialog-body"><img id="poster-preview" alt="Alan 的 2026 用车年度纪念海报"><a id="poster-download" class="primary" download="Alan-ITesla-2026.png">保存年度海报</a><p class="quiet">PNG · 1080 × 1660</p></div></dialog>
   <div id="load-error" class="load-error" hidden role="alert"><h2>回忆还没有加载完成</h2><p>请检查网络，再刷新一次。</p><button class="primary" onclick="location.reload()">重新加载</button></div>
   <noscript><p class="noscript">请开启 JavaScript，查看真实记录生成的年度回顾。</p></noscript>

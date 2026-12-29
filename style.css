@@ -39,7 +39,7 @@ body:not(.starting) #ignition{visibility:hidden;opacity:0;pointer-events:none}
 #drive-canvas{visibility:hidden}
 [data-state=ready] #drive-canvas{visibility:visible}
 .shade{
-  background:linear-gradient(90deg,#071220ed 0%,#091626cd 22%,#0b18295c 39%,transparent 53%),
+  background:linear-gradient(90deg,#071220ed 0%,#091626db 24%,#0b18298c 40%,transparent 52%),
     linear-gradient(180deg,#06101edb,transparent 21%,transparent 70%,#06111ae6);
 }
 .site-head,.dashboard{position:fixed;left:var(--gutter);right:var(--gutter);display:flex;align-items:center;justify-content:space-between;z-index:5;text-shadow:0 1px 6px #07122170}
@@ -224,3 +224,5 @@ dialog::backdrop{background:#030b17b5;backdrop-filter:blur(8px)}
 @media screen and (min-height:571px){
   .frame{mask-image:linear-gradient(transparent 9%,black 14% 84%,transparent 89%);mask-position:0 var(--clip,0px);mask-repeat:no-repeat}
 }
+#scenery{margin:0 auto 0 1.55vw;padding-left:1.55vw;border-left:1px solid var(--line);color:#ffe4bd;letter-spacing:.1em}
+#scenery:empty{display:none}

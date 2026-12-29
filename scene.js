@@ -1,3 +1,4 @@
+import {createLandscape,timeForChapter} from './landscape.js?v=5';
 import * as THREE from './vendor/three/three.module.js';
 import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 import {HDRLoader} from './vendor/three/addons/loaders/HDRLoader.js';
@@ -82,12 +83,12 @@ function buildHighway(scene){
   ground.rotateX(-Math.PI/2);
   ground.translate(0,0,-80);
   const v=ground.attributes.position, colors=[];
-  const grass=new THREE.Color(0x474834), rock=new THREE.Color(0x263543);
+  const grass=new THREE.Color(0xffffff), rock=new THREE.Color(0xb2c2d2);
   function elevation(x,z){
     const t=x*TAU/period;
     const hills=1.6*Math.cos(2*t+z*.07)+1.3*Math.sin(4*t+z*.12)+.57*Math.cos(8*t-z*.25)+.22*Math.sin(20*t+z*.33)+.08*Math.sin(48*t+z*.4);
     const d=Math.max(0,-z-4);
-    return -.072+THREE.MathUtils.smoothstep(d,0,32)*(2.4+hills+d*(.072+.035*Math.sin(t*3+z*.02)));
+    return -.072+THREE.MathUtils.smoothstep(d,15,47)*(1.41+hills*.71+d*(.048+.026*Math.sin(t*3+z*.02)));
   }
   for(let i=0;i<v.count;i++){
     const x=v.getX(i),z=v.getZ(i);
@@ -100,7 +101,8 @@ function buildHighway(scene){
   ground.computeVertexNormals();
   const groundTexture=grain.clone();
   groundTexture.colorSpace=THREE.NoColorSpace;groundTexture.repeat.set(126,46);
-  highway.add(new THREE.Mesh(ground,new THREE.MeshStandardMaterial({map:groundTexture,vertexColors:true,roughness:1,envMapIntensity:.12})));
+  const earth=new THREE.MeshStandardMaterial({map:groundTexture,vertexColors:true,roughness:1,envMapIntensity:.18});
+  highway.add(new THREE.Mesh(ground,earth));
   // Seeded details repeat on both halves of the moving scenery.
   const random=THREE.MathUtils.seededRandom;
   random(708);
@@ -116,7 +118,7 @@ function buildHighway(scene){
   tuft.setAttribute('position',new THREE.Float32BufferAttribute(stalks,3));
   tuft.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
   const verge=Array.from({length:750},()=>[random()*period,random(),random()]);
-  instances(tuft,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),verge.length*2,(i,o)=>{
+  const vergeMesh=instances(tuft,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),verge.length*2,(i,o)=>{
     const [along,depth,scale]=verge[i%verge.length];
     const x=along-(i<verge.length?period:0),z=-3.18-depth*3.4;
     o.position.set(x,elevation(x,z)-.02,z);
@@ -150,14 +152,14 @@ function buildHighway(scene){
   }),trees.length*2,(i,o)=>{
     const [along,depth,scale]=trees[i%trees.length];
     const x=along-(i<trees.length?period:0);
-    const z=-26-depth*36;
-    const size=(.62+scale*.89)*(1.04+.54*Math.sin(5*TAU*x/period)+.4*Math.cos(11*TAU*x/period));
+    const z=-32-depth*34;
+    const size=(.84+scale*.66)*(.94+.37*Math.sin(5*TAU*x/period)+.4*Math.cos(11*TAU*x/period));
     o.position.set(x,elevation(x,z)+size*.86-.16,z);
     o.rotation.y=(depth-.5)*.96;
     o.scale.setScalar(size);
   });
   trees.forEach(([,d,s],i)=>{
-    const color=new THREE.Color(0x22333c).lerp(new THREE.Color(0x4b5648),d*.5+s*.35);
+    const color=new THREE.Color(0x8895a1).lerp(new THREE.Color(0xf1fee1),d*.5+s*.35);
     forest.setColorAt(i,color);forest.setColorAt(i+trees.length,color);
   });
   // Crossed branches preserve the silhouettes from both tracking angles.
@@ -170,7 +172,7 @@ function buildHighway(scene){
     cross.setMatrixAt(i,dummy.matrix);
   }
   highway.add(cross);
-  return highway;
+  return {highway,period,instances,elevation,ground:earth,tuft:vergeMesh.material,forest:forest.material};
 }
 
 async function initialize(){
@@ -189,9 +191,6 @@ async function initialize(){
   if(host.dataset.state==='fallback')return;
   const scene=new THREE.Scene();
   hdr.mapping=THREE.EquirectangularReflectionMapping;
-  scene.background=hdr;
-  scene.backgroundBlurriness=0;
-  scene.backgroundRotation.y=1.75;
   const pmrem=new THREE.PMREMGenerator(renderer);
   scene.environment=pmrem.fromEquirectangular(hdr).texture;
   scene.environmentRotation.y=1.75;
@@ -209,7 +208,8 @@ async function initialize(){
   const rim=new THREE.DirectionalLight(0xa7c8ef,1.8);rim.position.set(-5,3.2,-7);scene.add(rim);
   // The HDR is the reflection source; a broad directional fill keeps trim readable.
   const roofFill=new THREE.DirectionalLight(0xdae8ff,.55);roofFill.position.set(-1,5,-2);scene.add(roofFill);
-  const highway=buildHighway(scene);
+  const road=buildHighway(scene);
+  const {highway}=road;
   const car=gltf.scene;car.name='Tesla_2018_Model_3_Ameer_Studio';
   const materialCache=new Map(),lampMaterials=[];
   car.traverse(object=>{
@@ -260,12 +260,15 @@ async function initialize(){
   const shadowImage=document.createElement('canvas');shadowImage.width=shadowImage.height=128;
   const shadowContext=shadowImage.getContext('2d'),gradient=shadowContext.createRadialGradient(64,64,12,64,64,64);gradient.addColorStop(0,'rgba(0,0,0,.65)');gradient.addColorStop(.6,'rgba(0,0,0,.4)');gradient.addColorStop(1,'rgba(0,0,0,0)');shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,128,128);
   const contact=new THREE.Mesh(new THREE.PlaneGeometry(5.3,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowImage),transparent:true,depthWrite:false,opacity:.62}));contact.rotation.x=-Math.PI/2;contact.position.set(0,.012,0);scene.add(contact);
+  const landscape=createLandscape({scene,hdr,...road,key,rim,fill,roofFill,lampMaterials,renderer});
   // Yaw, elevation and distance in car space. Orbit around the car instead
   // of interpolating a straight line through the passenger compartment.
   const views={follow:[.84,.16,8.9],side:[.04,.12,9.6],rear:[-.91,.18,8.8],aerial:[.63,.94,10.8]};
-  const shots=[views.follow,[.4,.085,9.25],views.side,[-.66,.15,9.15],[-1.05,.31,9.8],[-.24,.85,10.4],[.55,.39,9.21],[.94,.12,8.55]];
-  let activeView='auto',lightMode='dusk',frame,previous=0,distance=0,paused=reduced.matches;
+  const shots=[[.81,.108,8.9],[.4,.085,9.25],[.07,.117,9.6],[-.58,.129,9.15],[-.99,.132,9.6],[-.28,.125,9.85],[.55,.109,9.21],[.94,.078,8.55]];
+  let activeView='auto',lightMode='auto',frame,previous=0,distance=0,paused=reduced.matches;
   let ready=false,dirty=true;
+  let chapter=window.driveChapter||0,clock=timeForChapter(chapter);
+  const presets={dawn:0,dusk:2,night:3};
   const orbit=[...shots[0]];
   const target=[...orbit];
   function setView(view){
@@ -276,18 +279,8 @@ async function initialize(){
     wake();
   }
   function setLight(mode){
+    if(mode!=='auto'&&!Object.hasOwn(presets,mode))return;
     lightMode=mode;
-    const dawn=mode==='dawn';
-    scene.backgroundIntensity=dawn?.88:.32;
-    scene.environmentIntensity=dawn?.87:.55;
-    scene.fog.color.set(dawn?0xaebac3:0x697f95);
-    scene.fog.density=dawn?.010:.014;
-    key.color.set(dawn?0xffe3c6:0xffebd9);
-    key.intensity=dawn?2.95:2.05;
-    fill.intensity=dawn?.67:.42;
-    rim.intensity=dawn?1.15:1.65;
-    renderer.toneMappingExposure=dawn?1:.94;
-    lampMaterials.forEach(material=>material.emissiveIntensity=dawn?.12:.65);
     document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===mode)));
     host.dataset.light=mode;
     wake();
@@ -318,10 +311,15 @@ async function initialize(){
     if(document.hidden||host.dataset.state!=='ready')return;
     const dt=previous?Math.min(.09,(time-previous)/1000):0;
     previous=time;
-    const p=THREE.MathUtils.clamp(window.driveChapter||0,0,shots.length-1);
+    const destination=THREE.MathUtils.clamp(window.driveChapter||0,0,shots.length-1);
+    const ease=(a,b)=>reduced.matches||Math.abs(a-b)<.0001?b:THREE.MathUtils.damp(a,b,6.5,dt);
+    chapter=ease(chapter,destination);
+    const timeTarget=presets[lightMode]??timeForChapter(chapter);
+    clock=ease(clock,timeTarget);
+    const p=chapter;
     const i=Math.min(shots.length-2,Math.floor(p));
     const blend=THREE.MathUtils.smoothstep(p-i,.03,.97);
-    let moving=false;
+    let moving=chapter!==destination||clock!==timeTarget;
     for(let k=0;k<3;k++){
       target[k]=activeView==='auto'?THREE.MathUtils.lerp(shots[i][k],shots[i+1][k],blend):views[activeView][k];
       const delta=target[k]-orbit[k];
@@ -334,6 +332,7 @@ async function initialize(){
       for(const axle of axles)axle.pivot.rotation.z=-(distance/axle.radius)%TAU;
     }
     if(dirty||moving||!paused){
+      landscape.update(chapter,clock,orbit[0],distance,lightMode);
       pose(orbit);
       renderer.render(scene,camera);
       dirty=moving;
@@ -353,9 +352,10 @@ async function initialize(){
     return png;
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;fallback(new Error('WebGL context lost'));});
-  resize();setLight('dusk');setView('auto');setPaused(paused);
+  resize();setLight('auto');setView('auto');setPaused(paused);
   reportProgress(88,'调整后视镜，点亮车灯');
   pose(orbit);
+  landscape.update(chapter,clock,orbit[0],distance,lightMode);
   await renderer.compileAsync(scene,camera);
   if(host.dataset.state==='fallback')return;
   reportProgress(96,'公路已铺好');
@@ -377,7 +377,7 @@ async function initialize(){
   });
   window.yearbookScene={
     setView,setLight,setPaused,snapshot,
-    getState(){return {view:activeView,light:lightMode,paused,distance,orbit:[...orbit],
+    getState(){return {scenery:landscape.getLabel(),chapter,clock,view:activeView,light:lightMode,paused,distance,orbit:[...orbit],
       axles:axles.map(a=>({angle:a.pivot.rotation.z,radius:a.radius})),triangles:renderer.info.render.triangles,
       calls:renderer.info.render.calls,revision:THREE.REVISION,model:'Tesla 2018 Model 3',author:'Ameer Studio',
       source:'models/model-3/model.glb',modelDimensions:modelSize.toArray(),environment:'Kloppenheim 06 Pure Sky HDR'};}

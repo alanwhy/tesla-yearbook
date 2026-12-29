@@ -216,8 +216,9 @@ function startDrive() {
   function fallback() {
     if (host.dataset.state === 'fallback') return;
     host.dataset.state = 'fallback';
-    $('#still').src = 'scene-still.png?v=4';
+    $('#still').src = 'scene-still.png?v=5';
     $('#still').hidden = false;
+    $('#scenery').hidden = true;
     $('#scene-status').hidden = false;
     all('.tools .choices, #motion').forEach(el => el.hidden = true);
     $('#still').decode().catch(() => {}).finally(() => { sceneReady = true; depart(); });
@@ -230,8 +231,8 @@ function startDrive() {
   addEventListener('yearbook:scene-ready', () => { sceneReady = true; depart(); }, {once:true});
   addEventListener('yearbook:ready', () => { loaded = true; depart(); }, {once:true});
   progress(4, '唤醒 ITesla');
-  import('./scene.js?v=4').catch(error => { console.warn(error); fallback(); });
-  import('./map-view.js?v=4').catch(() => { setText('#map-loading', '地图未能载入，请刷新重试。'); });
+  import('./scene.js?v=5').catch(error => { console.warn(error); fallback(); });
+  import('./map-view.js?v=5').catch(() => { setText('#map-loading', '地图未能载入，请刷新重试。'); });
 }
 
 function bindDialogs() {
@@ -255,7 +256,7 @@ async function makePoster() {
     ctx.fillStyle = '#0b1321'; ctx.fillRect(0, 0, 1080, 1660);
     const image = new Image();
     const live = window.yearbookScene && $('#drive-scene').dataset.state === 'ready';
-    image.src = live ? window.yearbookScene.snapshot() : new URL('scene-still.png?v=4', location.href).href;
+    image.src = live ? window.yearbookScene.snapshot() : new URL('scene-still.png?v=5', location.href).href;
     await image.decode();
     const xScale = Math.max((live ? 1080 : 1740) / image.naturalWidth, 670 / image.naturalHeight);
     const drawWidth = image.naturalWidth * xScale, drawHeight = image.naturalHeight * xScale;
